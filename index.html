@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>스마트스토어·위탁판매 마진 계산기 | 수수료·부가세 빼고 얼마 남는지</title>
+  <meta name="description" content="판매가와 매입가를 넣으면 스마트스토어·쿠팡 수수료, 부가세까지 빼고 건당 순수익과 실제 마진율, 손익분기 ROAS, 목표 마진 판매가를 바로 계산합니다. 위탁판매·드롭쉬핑 셀러용 무료 계산기." />
+  <meta name="theme-color" content="#f5f7fb" />
+  <link rel="canonical" href="https://ceptall.github.io/margin-calculator/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="스마트스토어·위탁판매 마진 계산기" />
+  <meta property="og:description" content="수수료·부가세·배송비까지 빼고 건당 순수익과 손익분기 ROAS를 계산합니다." />
+  <meta property="og:image" content="https://ceptall.github.io/margin-calculator/images/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:url" content="https://ceptall.github.io/margin-calculator/" />
+  <meta property="og:site_name" content="ceptall 마진 계산기" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="style.css?v=1" />
+
+  <!-- ceptall embed: report content height to the parent page so the iframe fits (no inner scroll) -->
+  <script>
+  (function () {
+    if (window.parent === window) { return; }
+    document.documentElement.className += ' ceptall-embed';
+    var lastH = 0;
+    var armed = document.readyState === 'complete';
+    function measure() {
+      if (!armed) { return; }
+      if (!document.body) { return; }
+      var b = document.body;
+      var h = Math.max(b.scrollHeight, b.offsetHeight);
+      h = Math.ceil(h);
+      if (h < 1) { return; }
+      if (h > 40000) { h = 40000; }
+      if (Math.abs(h - lastH) < 2) { return; }
+      lastH = h;
+      try { window.parent.postMessage({ type: 'ceptall-resize', height: h }, '*'); } catch (err) {}
+    }
+    window.ceptallSyncHeight = measure;
+    function boot() {
+      window.addEventListener('load', function () { armed = true; measure(); });
+      setTimeout(function () { armed = true; measure(); }, 1500);
+      window.addEventListener('resize', measure);
+      window.addEventListener('orientationchange', measure);
+      if (document.fonts && document.fonts.ready) { document.fonts.ready.then(measure).catch(function () {}); }
+      if (window.ResizeObserver) { new ResizeObserver(measure).observe(document.body); }
+      var delays = [80, 300, 800, 1600, 3000];
+      for (var i = 0; i < delays.length; i++) { setTimeout(measure, delays[i]); }
+    }
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); }
+    else { boot(); }
+  })();
+  </script>
+</head>
+<body>
+  <main class="app">
+    <header class="brand">
+      <span class="brand-mark"><span class="dot" aria-hidden="true">₩</span> 마진 계산기</span>
+      <div class="brand-right">
+        <span class="brand-sub">SMARTSTORE · CONSIGNMENT</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <span class="pill">📦 위탁판매 · 스마트스토어 · 쿠팡</span>
+      <h1>팔면 얼마 남는지,<br /><em>수수료·부가세까지</em> 한 번에</h1>
+      <p class="lead">판매가와 매입가만 넣으면 마켓 수수료, 부가세, 건당 순수익과 손익분기 ROAS가 바로 나와요. 위탁판매·드롭쉬핑처럼 마진이 얇은 상품일수록 먼저 확인해야 하는 숫자예요.</p>
+      <div class="stats">
+        <div class="stat"><b>2개 마켓</b><span>스마트스토어·쿠팡</span></div>
+        <div class="stat"><b>실시간</b><span>수수료·부가세 반영</span></div>
+        <div class="stat"><b>역산</b><span>목표 마진 판매가</span></div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <!-- ================= 입력 ================= -->
+      <div class="col col-form">
+
+        <!-- 마켓 -->
+        <section class="card">
+          <div class="card-head">
+            <h2>1. 마켓과 수수료</h2>
+            <p class="hint">마켓을 고르면 수수료율이 채워져요. 실제 정산서와 다르면 직접 고쳐 주세요.</p>
+          </div>
+          <div class="seg" role="tablist" aria-label="마켓 선택">
+            <button type="button" class="seg-btn is-on" data-market="smartstore" role="tab" aria-selected="true">스마트스토어</button>
+            <button type="button" class="seg-btn" data-market="coupang" role="tab" aria-selected="false">쿠팡</button>
+            <button type="button" class="seg-btn" data-market="custom" role="tab" aria-selected="false">직접 입력</button>
+          </div>
+
+          <div class="preset" data-preset="smartstore">
+            <div class="field-row">
+              <label class="field">
+                <span class="lab">매출 등급 <i>주문관리수수료</i></span>
+                <select id="ss-grade"></select>
+              </label>
+              <label class="field">
+                <span class="lab">주문 유입 <i>판매수수료</i></span>
+                <select id="ss-inflow"></select>
+              </label>
+            </div>
+          </div>
+
+          <div class="preset hidden" data-preset="coupang">
+            <label class="field">
+              <span class="lab">상품 카테고리 <i>판매수수료</i></span>
+              <select id="cp-cat"></select>
+            </label>
+          </div>
+
+          <label class="field field-fee">
+            <span class="lab">총 수수료율 <i>결제금액 기준 · 부가세 포함</i></span>
+            <span class="input-unit">
+              <input id="fee-rate" type="number" inputmode="decimal" min="0" max="60" step="0.01" value="4.95" />
+              <span class="unit">%</span>
+            </span>
+          </label>
+          <p class="preset-note" id="preset-note"></p>
+        </section>
+
+        <!-- 금액 -->
+        <section class="card">
+          <div class="card-head">
+            <h2>2. 판매가와 비용</h2>
+            <p class="hint">부가세가 포함된 금액 그대로 넣으면 돼요. 모르는 항목은 0으로 두세요.</p>
+          </div>
+
+          <label class="field">
+            <span class="lab">판매가 <i>고객이 상품에 내는 금액</i></span>
+            <span class="input-unit"><input id="price" type="number" inputmode="numeric" min="0" step="10" value="29900" /><span class="unit">원</span></span>
+          </label>
+
+          <label class="field">
+            <span class="lab">매입가 <i>위탁·도매 공급가</i></span>
+            <span class="input-unit"><input id="cost" type="number" inputmode="numeric" min="0" step="10" value="12000" /><span class="unit">원</span></span>
+          </label>
+
+          <div class="field-row">
+            <label class="field">
+              <span class="lab">고객 결제 배송비 <i>무료배송이면 0</i></span>
+              <span class="input-unit"><input id="ship-in" type="number" inputmode="numeric" min="0" step="10" value="3000" /><span class="unit">원</span></span>
+            </label>
+            <label class="field">
+              <span class="lab">실제 택배비 <i>내가 내는 금액</i></span>
+              <span class="input-unit"><input id="ship-cost" type="number" inputmode="numeric" min="0" step="10" value="3000" /><span class="unit">원</span></span>
+            </label>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span class="lab">포장·부자재</span>
+              <span class="input-unit"><input id="pack" type="number" inputmode="numeric" min="0" step="10" value="500" /><span class="unit">원</span></span>
+            </label>
+            <label class="field">
+              <span class="lab">기타 <i>반품 충당 등</i></span>
+              <span class="input-unit"><input id="etc" type="number" inputmode="numeric" min="0" step="10" value="0" /><span class="unit">원</span></span>
+            </label>
+          </div>
+
+          <label class="field">
+            <span class="lab">광고비 <i>건당 환산 금액</i></span>
+            <span class="input-unit"><input id="ad" type="number" inputmode="numeric" min="0" step="10" value="0" /><span class="unit">원</span></span>
+          </label>
+          <p class="hint-sm">예: 하루 광고비 20,000원에 10건이 나가면 건당 2,000원이에요.</p>
+
+          <div class="card-actions">
+            <button type="button" class="btn btn-ghost" id="sample-btn">예시 값 넣어보기</button>
+            <button type="button" class="btn btn-ghost" id="reset-btn">초기화</button>
+          </div>
+        </section>
+
+        <!-- 과세 -->
+        <section class="card">
+          <div class="card-head">
+            <h2>3. 과세 유형</h2>
+            <p class="hint">사업자등록을 했다면 대부분 일반과세자예요. 간이는 연매출 4,800만 원 미만이 대상이에요.</p>
+          </div>
+          <div class="seg seg-3" role="tablist" aria-label="과세 유형">
+            <button type="button" class="seg-btn is-on" data-tax="general" role="tab" aria-selected="true">일반과세자</button>
+            <button type="button" class="seg-btn" data-tax="simple" role="tab" aria-selected="false">간이과세자</button>
+            <button type="button" class="seg-btn" data-tax="exempt" role="tab" aria-selected="false">면세</button>
+          </div>
+
+          <label class="field hidden" id="simple-wrap">
+            <span class="lab">간이과세 실효 세율 <i>소매·통신판매 1.5%</i></span>
+            <span class="input-unit"><input id="simple-rate" type="number" inputmode="decimal" min="0" max="10" step="0.1" value="1.5" /><span class="unit">%</span></span>
+          </label>
+
+          <label class="check" id="deduct-wrap">
+            <input type="checkbox" id="vat-deduct" checked />
+            <span><b>매입·비용 부가세 공제</b><i>세금계산서·카드 매입분이 있을 때</i></span>
+          </label>
+        </section>
+      </div>
+
+      <!-- ================= 결과 ================= -->
+      <div class="col col-result">
+        <div class="result-sticky">
+          <section class="card card-result" aria-live="polite">
+            <div class="res-kicker">건당 순수익</div>
+            <div class="res-net" id="res-net">—</div>
+            <div class="res-badges">
+              <span class="badge" id="res-margin-badge">마진율 —</span>
+              <span class="badge badge-soft" id="res-payout-badge">정산액 —</span>
+            </div>
+
+            <ul class="res-lines">
+              <li><span>결제 총액 <i id="line-total-hint"></i></span><b id="line-total">—</b></li>
+              <li class="minus"><span>마켓 수수료 <i id="line-fee-hint"></i></span><b id="line-fee">—</b></li>
+              <li class="minus"><span>매입가</span><b id="line-cost">—</b></li>
+              <li class="minus"><span>택배비 (내 부담)</span><b id="line-ship">—</b></li>
+              <li class="minus"><span>포장·기타</span><b id="line-pack">—</b></li>
+              <li class="minus" id="line-ad-wrap"><span>광고비</span><b id="line-ad">—</b></li>
+              <li class="minus"><span>부가세 <i id="line-vat-hint"></i></span><b id="line-vat">—</b></li>
+              <li class="total"><span>남는 돈</span><b id="line-net">—</b></li>
+            </ul>
+
+            <div class="res-split" id="res-split"></div>
+
+            <div class="res-actions">
+              <button type="button" class="btn btn-primary" id="copy-btn">결과 복사</button>
+            </div>
+          </section>
+
+          <section class="card card-roas">
+            <div class="card-head">
+              <h3>광고 손익분기 ROAS</h3>
+              <p class="hint">이 ROAS보다 높아야 광고를 켰을 때 남아요.</p>
+            </div>
+            <div class="roas-main"><b id="res-be-roas">—</b><span id="res-be-roas-sub"></span></div>
+            <p class="roas-note" id="roas-verdict"></p>
+          </section>
+
+          <section class="card card-target">
+            <div class="card-head">
+              <h3>목표 마진으로 판매가 역산</h3>
+              <p class="hint">원하는 마진율을 정하면 그만큼 남는 판매가를 계산해요.</p>
+            </div>
+            <div class="target-row">
+              <input type="range" id="target-range" min="5" max="60" step="1" value="30" aria-label="목표 마진율" />
+              <span class="input-unit input-unit-sm">
+                <input id="target-margin" type="number" inputmode="decimal" min="0" max="90" step="0.5" value="30" aria-label="목표 마진율" />
+                <span class="unit">%</span>
+              </span>
+            </div>
+            <div class="target-price" id="res-target-price">—</div>
+            <p class="target-note" id="res-target-note"></p>
+            <p class="break-even" id="res-be-price"></p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 비용 분해 ================= -->
+    <section class="card card-wide">
+      <div class="card-head">
+        <h2>한 건에 돈이 어떻게 흐르나</h2>
+        <p class="hint">결제금액에서 빠져나가는 순서대로 그렸어요. 막대가 길수록 많이 나가는 항목이에요.</p>
+      </div>
+      <div class="flow" id="flow"></div>
+    </section>
+
+    <!-- ================= 요율 참고 ================= -->
+    <section class="card card-wide">
+      <details>
+        <summary>수수료율 기준 보기 <span>(2026년 12월 판매자센터 공개 자료)</span></summary>
+        <div class="ref">
+          <h4>스마트스토어</h4>
+          <p>2025년 6월 개편으로 매출연동수수료(2%)는 <b>판매수수료</b>로 통합됐어요. 판매수수료는 주문 유입 경로로, 주문관리수수료는 매출 등급으로 정해집니다.</p>
+          <table>
+            <thead><tr><th>주문관리수수료 (부가세 포함)</th><th>요율</th></tr></thead>
+            <tbody>
+              <tr><td>영세 · 연매출 3억 이하</td><td>1.947%</td></tr>
+              <tr><td>중소1 · 3억~5억</td><td>2.563%</td></tr>
+              <tr><td>중소2 · 5억~10억</td><td>2.728%</td></tr>
+              <tr><td>중소3 · 10억~30억</td><td>3.003%</td></tr>
+              <tr><td>일반 · 30억 초과</td><td>3.63%</td></tr>
+            </tbody>
+          </table>
+          <p class="ref-sm">판매수수료는 부가세 별도예요 — 네이버쇼핑·검색 유입 2.73%, 셀러 마케팅 링크 0.91%. 그래서 실효 수수료율은 <b>영세 4.95% ~ 일반 6.63%</b> 사이가 돼요. 수수료는 고객이 결제한 금액(판매가+배송비)에 붙고, 카드·계좌이체 같은 결제수단에 따라 달라지지 않아요.</p>
+
+          <h4>쿠팡</h4>
+          <p>카테고리별 판매수수료에 부가세 10%가 붙어요(표기 10.8% → 실제 11.88%). 고객이 낸 최종 가격이 기준이고, 배송비에는 별도 수수료가 붙을 수 있어요.</p>
+          <p class="ref-sm">배송비를 뺀 월 매출이 100만 원을 넘으면 <b>월 55,000원(부가세 포함) 서비스 이용료</b>가 따로 나가요. 이 계산기는 건당 마진만 보여 주니, 그 고정비는 따로 나눠 담아야 해요.</p>
+
+          <h4>부가세</h4>
+          <ul class="ref-list">
+            <li><b>일반과세자</b> — 매출세액(결제금액÷11)에서 매입세액(매입가·수수료·택배비·광고비의 부가세)을 뺀 금액을 냅니다. 마진에 붙는 세금이라 마진이 두터울수록 부담이 커져요.</li>
+            <li><b>간이과세자</b> — 매출(부가세 포함) × 업종 부가가치율 × 10%를 냅니다. 소매·통신판매는 15%×10% = 1.5%. 매입세액 공제가 사실상 없어서 마진이 얇으면 일반과세보다 불리해질 수 있어요.</li>
+            <li><b>면세</b> — 가공하지 않은 농수산물처럼 부가세가 면세인 상품. 다만 가공·포장해서 파는 과일 컵·건강기능식품은 과세예요.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <p class="disclaimer">
+      ⓘ 이 계산기는 참고용이에요. 실제 정산은 마켓의 카테고리·등급·결제수단·쿠폰, 사업자의 과세 유형과 신고 방식에 따라 달라질 수 있어요. 쿠폰·즉시할인, 반품·교환 왕복 배송비, 월 고정비, 무이자 할부 비용은 들어 있지 않습니다. 세무 판단은 세무사와 확인하세요.
+    </p>
+
+    <!-- ===== ceptall cross-link footer ===== -->
+    <section class="cept-foot" aria-label="ceptall 다른 콘텐츠">
+      <a class="cept-brand" href="https://ceptall.co.kr/" target="_top" rel="noopener">
+        <span class="cept-logo" aria-hidden="true">C</span>
+        <span class="cept-brand-txt"><b>ceptall</b><i>Concept all · ceptall.co.kr</i></span>
+      </a>
+      <p class="cept-line">판매 준비하다 막히면, 계산기부터 다시 꺼내 보세요. 오늘의 특가와 생활 계산기도 함께 있어요.</p>
+      <div class="cept-cta">
+        <a class="cept-btn is-primary" href="https://ceptall.co.kr/" target="_top" rel="noopener">ceptall 홈 바로가기</a>
+        <a class="cept-btn" href="https://ceptall.co.kr/coupangbest/" target="_top" rel="noopener">오늘의 쿠팡 특가·베스트</a>
+      </div>
+      <nav class="cept-chips" aria-label="다른 계산기·앱">
+        <a href="https://ceptall.co.kr/life-calc/" target="_top" rel="noopener">🧮 연봉 실수령액·생활 계산기</a>
+        <a href="https://ceptall.co.kr/personal-color/" target="_top" rel="noopener">🎨 퍼스널 컬러 &amp; 코디</a>
+        <a href="https://ceptall.co.kr/what-to-eat/" target="_top" rel="noopener">🍚 오늘 뭐 먹지?</a>
+        <a href="https://ceptall.co.kr/time-sense/" target="_top" rel="noopener">⏱ 시간 감각 게임</a>
+      </nav>
+    </section>
+  </main>
+
+  <script src="assets/calc.js?v=1"></script>
+  <script src="assets/app.js?v=1"></script>
+</body>
+</html>
