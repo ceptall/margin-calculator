@@ -200,9 +200,9 @@
       tp.textContent = won(out.targetPrice);
       var priceNow = Number(inp.price || 0);
       var diff = out.targetPrice - priceNow;
-      var word = diff > 0 ? "높여야" : (diff < 0 ? "낮춰도" : "그대로면");
-      tn.innerHTML = "목표 마진 <b>" + pct(out.targetMargin, 1) + "</b>을 남기려면 판매가 <b>" + won(out.targetPrice) + "</b>. " +
-        (diff === 0 ? "지금 판매가와 같아요." : "지금 " + won(priceNow) + "에서 " + won(Math.abs(diff)) + " " + word + " 돼요.") +
+      var word = diff > 0 ? "높여야 해요" : (diff < 0 ? "낮아도 목표 마진이 나와요" : "그대로면 돼요");
+      tn.innerHTML = "목표 마진 <b>" + pct(out.targetMargin, 1) + "</b>를 남기려면 판매가 <b>" + won(out.targetPrice) + "</b>. " +
+        (diff === 0 ? "지금 판매가와 같아요." : "지금 " + won(priceNow) + "보다 " + won(Math.abs(diff)) + " " + word + ".") +
         " 이 가격의 실제 마진은 " + pct(out.atTarget.margin, 1) + " (건당 " + won(out.atTarget.net) + ").";
     }
     var bp = $("res-be-price");
