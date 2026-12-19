@@ -187,6 +187,125 @@
     };
   }
 
+  /* =========================================================
+     결과 공유 링크 (?pr=35000&c=18000 …) 직렬화·복원
+     - 기본값과 같은 값은 링크에서 뺀다.
+     - 워드프레스 페이지가 부모 URL 쿼리를 iframe으로 넘겨주므로,
+       워드프레스 예약어(?p=글 ID → 홈으로 301)는 쓰지 않는다.
+     ========================================================= */
+  var SHARE_DEFAULTS = {
+    market: "smartstore", ssGrade: "micro", ssInflow: "search", cpCat: "food", tax: "general",
+    price: 29900, cost: 12000, shipIn: 3000, shipCost: 3000, pack: 500, etc: 0, ad: 0,
+    simpleRate: 1.5, vatDeducts: true, target: 30
+  };
+  var SHARE_MONEY_MAX = 1000000000; // 10억 원
+
+  function hasKey(list, key) {
+    for (var i = 0; i < list.length; i++) { if (list[i].key === key) { return true; } }
+    return false;
+  }
+
+  // st: { market, ssGrade, ssInflow, cpCat, tax, target, feeManual }
+  // inp: readInputs() 결과
+  function buildShareQuery(st, inp) {
+    st = st || {}; inp = inp || {};
+    var D = SHARE_DEFAULTS;
+    var parts = [];
+    function add(key, value, def) {
+      if (value === undefined || value === null) { return; }
+      value = String(value);
+      if (value === String(def)) { return; }
+      parts.push(key + "=" + encodeURIComponent(value));
+    }
+    var market = st.market || D.market;
+    add("m", market, D.market);
+    if (market === "smartstore") {
+      add("g", st.ssGrade || D.ssGrade, D.ssGrade);
+      add("i", st.ssInflow || D.ssInflow, D.ssInflow);
+    } else if (market === "coupang") {
+      add("k", st.cpCat || D.cpCat, D.cpCat);
+    }
+    var tax = st.tax || D.tax;
+    add("t", tax, D.tax);
+    add("pr", Math.round(num(inp.price)), D.price);
+    add("c", Math.round(num(inp.cost)), D.cost);
+    add("si", Math.round(num(inp.shipIn)), D.shipIn);
+    add("sc", Math.round(num(inp.shipCost)), D.shipCost);
+    add("pk", Math.round(num(inp.pack)), D.pack);
+    add("e", Math.round(num(inp.etc)), D.etc);
+    add("a", Math.round(num(inp.ad)), D.ad);
+    if (st.feeManual || market === "custom") {
+      parts.push("f=" + encodeURIComponent(String(round2(num(inp.feeRate)))));
+    }
+    if (tax === "simple") { add("r", num(inp.simpleRate), D.simpleRate); }
+    if (tax === "general" && inp.vatDeductCosts === false) { parts.push("v=0"); }
+    var tm = (st.target === undefined || st.target === null) ? D.target : num(st.target);
+    add("tm", tm, D.target);
+    return parts.join("&");
+  }
+
+  // 쿼리 문자열에서 공유 상태를 읽는다. 잘못된 값·범위 밖 값·모르는 키는 버리고 기본값을 쓴다.
+  function parseShare(search) {
+    var out = {};
+    var s = String(search || "");
+    var qi = s.indexOf("?");
+    if (qi !== -1) { s = s.slice(qi + 1); }
+    var hi = s.indexOf("#");
+    if (hi !== -1) { s = s.slice(0, hi); }
+    if (!s) { return out; }
+
+    var map = {};
+    s.split("&").forEach(function (pair) {
+      if (!pair) { return; }
+      var eq = pair.indexOf("=");
+      var k = (eq === -1 ? pair : pair.slice(0, eq)).toLowerCase();
+      var v = eq === -1 ? "" : pair.slice(eq + 1);
+      try {
+        k = decodeURIComponent(k.replace(/\+/g, " "));
+        v = decodeURIComponent(v.replace(/\+/g, " ")).trim();
+      } catch (e) { return; }
+      if (k && !Object.prototype.hasOwnProperty.call(map, k)) { map[k] = v; }
+    });
+    function str(key) {
+      return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
+    }
+    function ranged(key, lo, hi) {
+      var raw = str(key);
+      if (raw === undefined || !/^\d+(\.\d+)?$/.test(raw)) { return undefined; }
+      var n = parseFloat(raw);
+      if (!isFinite(n) || n < lo || n > hi) { return undefined; }
+      return n;
+    }
+    function money(key) {
+      var n = ranged(key, 0, SHARE_MONEY_MAX);
+      return n === undefined ? undefined : Math.round(n);
+    }
+
+    var market = str("m");
+    if (market === "smartstore" || market === "coupang" || market === "custom") { out.market = market; }
+    var g = str("g");
+    if (g !== undefined && hasKey(SMARTSTORE_ORDER, g)) { out.ssGrade = g; }
+    var i = str("i");
+    if (i !== undefined && hasKey(SMARTSTORE_SALES, i)) { out.ssInflow = i; }
+    var k = str("k");
+    if (k !== undefined && hasKey(COUPANG_CATS, k)) { out.cpCat = k; }
+    var t = str("t");
+    if (t === "general" || t === "simple" || t === "exempt") { out.tax = t; }
+    var p = money("pr"); if (p !== undefined) { out.price = p; }
+    var c = money("c"); if (c !== undefined) { out.cost = c; }
+    var si = money("si"); if (si !== undefined) { out.shipIn = si; }
+    var sc = money("sc"); if (sc !== undefined) { out.shipCost = sc; }
+    var pk = money("pk"); if (pk !== undefined) { out.pack = pk; }
+    var e = money("e"); if (e !== undefined) { out.etc = e; }
+    var a = money("a"); if (a !== undefined) { out.ad = a; }
+    var f = ranged("f", 0, 60); if (f !== undefined) { out.feeRate = round2(f); }
+    var r = ranged("r", 0, 10); if (r !== undefined) { out.simpleRate = r; }
+    var v = str("v");
+    if (v === "0") { out.vatDeducts = false; } else if (v === "1") { out.vatDeducts = true; }
+    var tm = ranged("tm", 0, 90); if (tm !== undefined) { out.target = tm; }
+    return out;
+  }
+
   return {
     VAT_RATE: VAT_RATE,
     SMARTSTORE_ORDER: SMARTSTORE_ORDER,
@@ -200,6 +319,9 @@
     targetTotal: targetTotal,
     roundPrice: roundPrice,
     round1: round1,
-    round2: round2
+    round2: round2,
+    SHARE_DEFAULTS: SHARE_DEFAULTS,
+    buildShareQuery: buildShareQuery,
+    parseShare: parseShare
   };
 });

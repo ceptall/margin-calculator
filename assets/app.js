@@ -257,19 +257,46 @@
       "https://ceptall.co.kr/margin-calculator/"
     ].filter(Boolean);
     var text = lines.join("\n");
-    var done = function () { toast("결과를 복사했어요"); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); });
-    } else { fallbackCopy(text); }
+    writeClipboard(text, function () { toast("결과를 복사했어요"); }, function () { toast("복사가 안 되면 화면을 캡처해 주세요"); });
   }
-  function fallbackCopy(text) {
+  function writeClipboard(text, onOk, onFail) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onOk, function () { fallbackCopy(text, onOk, onFail); });
+    } else { fallbackCopy(text, onOk, onFail); }
+  }
+  function fallbackCopy(text, onOk, onFail) {
     var ta = document.createElement("textarea");
     ta.value = text; ta.setAttribute("readonly", "");
     ta.style.position = "fixed"; ta.style.left = "-9999px";
     document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); toast("결과를 복사했어요"); }
-    catch (e) { toast("복사가 안 되면 화면을 캡처해 주세요"); }
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
     document.body.removeChild(ta);
+    if (ok) { if (onOk) { onOk(); } } else if (onFail) { onFail(); }
+  }
+
+  /* ---------------- 공유 링크 ---------------- */
+  var SHARE_BASE = "https://ceptall.co.kr/margin-calculator/";
+  var shareBtnTimer = null;
+  function shareUrl() {
+    var q = C.buildShareQuery(state, readInputs());
+    return SHARE_BASE + (q ? "?" + q : "");
+  }
+  function shareLink() {
+    var btn = $("share-btn");
+    caTrack("app_share", state.market + "/" + state.tax);
+    writeClipboard(shareUrl(), function () {
+      toast("공유 링크를 복사했어요");
+      if (!btn) { return; }
+      if (!btn.getAttribute("data-label")) { btn.setAttribute("data-label", btn.textContent); }
+      btn.textContent = "복사했어요 ✓";
+      btn.classList.add("is-done");
+      clearTimeout(shareBtnTimer);
+      shareBtnTimer = setTimeout(function () {
+        btn.textContent = btn.getAttribute("data-label");
+        btn.classList.remove("is-done");
+      }, 1600);
+    }, function () { toast("복사가 안 되면 주소를 길게 눌러 복사해 주세요"); });
   }
   var toastTimer = null;
   function toast(msg) {
@@ -347,6 +374,7 @@
       trackComplete();
     });
     $("copy-btn").addEventListener("click", copyResult);
+    $("share-btn").addEventListener("click", shareLink);
     $("sample-btn").addEventListener("click", function () {
       var v = { price: 29900, cost: 12000, "ship-in": 3000, "ship-cost": 3000, pack: 500, etc: 0, ad: 0 };
       Object.keys(v).forEach(function (k) { $(k).value = v[k]; });
@@ -362,15 +390,50 @@
     if (window.ceptallSyncHeight) { setTimeout(window.ceptallSyncHeight, 60); }
   }
 
+  /* ---------------- 공유 링크로 들어온 값 복원 ---------------- */
+  function applyShare() {
+    var s;
+    try { s = C.parseShare(location.search); } catch (e) { return false; }
+    var has = function (k) { return Object.prototype.hasOwnProperty.call(s, k); };
+    if (!Object.keys(s).length) { return false; }
+
+    if (has("market")) { setMarket(s.market); }
+    if (has("ssGrade")) { state.ssGrade = s.ssGrade; $("ss-grade").value = s.ssGrade; }
+    if (has("ssInflow")) { state.ssInflow = s.ssInflow; $("ss-inflow").value = s.ssInflow; }
+    if (has("cpCat")) { state.cpCat = s.cpCat; $("cp-cat").value = s.cpCat; }
+    if (has("tax")) { setTax(s.tax); }
+
+    var fields = { price: "price", cost: "cost", shipIn: "ship-in", shipCost: "ship-cost", pack: "pack", etc: "etc", ad: "ad", simpleRate: "simple-rate" };
+    Object.keys(fields).forEach(function (k) { if (has(k)) { $(fields[k]).value = s[k]; } });
+    if (has("vatDeducts")) { $("vat-deduct").checked = s.vatDeducts; }
+    if (has("target")) {
+      state.target = s.target;
+      $("target-margin").value = s.target;
+      $("target-range").value = Math.max(5, Math.min(60, s.target));
+    }
+    if (has("feeRate")) {
+      $("fee-rate").value = s.feeRate;
+      state.feeManual = state.market !== "custom";
+    }
+    applyPreset();
+    render();
+    return true;
+  }
+
   function init() {
     fillSelects();
     bind();
-    applyPreset();
-    render();
+    var shared = false;
+    try { shared = applyShare(); } catch (e) { shared = false; }
+    if (!shared) {
+      applyPreset();
+      render();
+    }
     try {
       var q = new URLSearchParams(location.search);
       if (q.get("demo") === "1") { state.touched = false; }
     } catch (e) {}
+    if (window.ceptallSyncHeight) { setTimeout(window.ceptallSyncHeight, 80); }
   }
 
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", init); }
