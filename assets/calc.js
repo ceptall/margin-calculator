@@ -188,11 +188,14 @@
   }
 
   /* =========================================================
-     결과 공유 링크 (?pr=35000&c=18000 …) 직렬화·복원
+     결과 공유 링크 (?utm_pr=35000&utm_c=18000 …) 직렬화·복원
      - 기본값과 같은 값은 링크에서 뺀다.
-     - 워드프레스 페이지가 부모 URL 쿼리를 iframe으로 넘겨주므로,
-       워드프레스 예약어(?p=글 ID → 홈으로 301)는 쓰지 않는다.
+     - 워드프레스 페이지가 부모 URL 쿼리를 iframe으로 넘겨줄 때
+       기존 우회 스니펫(12208)이 utm_ 접두 키만 통과시키므로 링크에는
+       utm_ 접두를 붙인다. 복원은 utm_ 접두 키와 짧은 키(pr=…) 둘 다 받는다.
+     - 워드프레스 예약어(?p=글 ID → 홈으로 301)는 쓰지 않는다.
      ========================================================= */
+  var SHARE_PREFIX = "utm_";
   var SHARE_DEFAULTS = {
     market: "smartstore", ssGrade: "micro", ssInflow: "search", cpCat: "food", tax: "general",
     price: 29900, cost: 12000, shipIn: 3000, shipCost: 3000, pack: 500, etc: 0, ad: 0,
@@ -215,7 +218,7 @@
       if (value === undefined || value === null) { return; }
       value = String(value);
       if (value === String(def)) { return; }
-      parts.push(key + "=" + encodeURIComponent(value));
+      parts.push(SHARE_PREFIX + key + "=" + encodeURIComponent(value));
     }
     var market = st.market || D.market;
     add("m", market, D.market);
@@ -235,10 +238,10 @@
     add("e", Math.round(num(inp.etc)), D.etc);
     add("a", Math.round(num(inp.ad)), D.ad);
     if (st.feeManual || market === "custom") {
-      parts.push("f=" + encodeURIComponent(String(round2(num(inp.feeRate)))));
+      parts.push(SHARE_PREFIX + "f=" + encodeURIComponent(String(round2(num(inp.feeRate)))));
     }
     if (tax === "simple") { add("r", num(inp.simpleRate), D.simpleRate); }
-    if (tax === "general" && inp.vatDeductCosts === false) { parts.push("v=0"); }
+    if (tax === "general" && inp.vatDeductCosts === false) { parts.push(SHARE_PREFIX + "v=0"); }
     var tm = (st.target === undefined || st.target === null) ? D.target : num(st.target);
     add("tm", tm, D.target);
     return parts.join("&");
@@ -267,7 +270,10 @@
       if (k && !Object.prototype.hasOwnProperty.call(map, k)) { map[k] = v; }
     });
     function str(key) {
-      return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
+      if (Object.prototype.hasOwnProperty.call(map, key)) { return map[key]; }
+      var prefixed = SHARE_PREFIX + key;
+      if (Object.prototype.hasOwnProperty.call(map, prefixed)) { return map[prefixed]; }
+      return undefined;
     }
     function ranged(key, lo, hi) {
       var raw = str(key);
@@ -320,6 +326,7 @@
     roundPrice: roundPrice,
     round1: round1,
     round2: round2,
+    SHARE_PREFIX: SHARE_PREFIX,
     SHARE_DEFAULTS: SHARE_DEFAULTS,
     buildShareQuery: buildShareQuery,
     parseShare: parseShare
