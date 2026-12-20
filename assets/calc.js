@@ -188,14 +188,15 @@
   }
 
   /* =========================================================
-     결과 공유 링크 (?utm_pr=35000&utm_c=18000 …) 직렬화·복원
+     결과 공유 링크 (?pr=35000&c=18000 …) 직렬화·복원
      - 기본값과 같은 값은 링크에서 뺀다.
-     - 워드프레스 페이지가 부모 URL 쿼리를 iframe으로 넘겨줄 때
-       기존 우회 스니펫(12208)이 utm_ 접두 키만 통과시키므로 링크에는
-       utm_ 접두를 붙인다. 복원은 utm_ 접두 키와 짧은 키(pr=…) 둘 다 받는다.
+     - 생성은 짧은 키(pr=35000&c=18000)를 쓴다. 워드프레스 우회 스니펫(12208)이
+       마진 계산기 페이지에서 이 짧은 키들을 iframe으로 넘겨준다.
+     - 복원은 짧은 키와 예전 링크의 utm_ 접두 키(utm_pr=…) 둘 다 받는다.
      - 워드프레스 예약어(?p=글 ID → 홈으로 301)는 쓰지 않는다.
      ========================================================= */
-  var SHARE_PREFIX = "utm_";
+  var SHARE_PREFIX = "";
+  var SHARE_LEGACY_PREFIX = "utm_";
   var SHARE_DEFAULTS = {
     market: "smartstore", ssGrade: "micro", ssInflow: "search", cpCat: "food", tax: "general",
     price: 29900, cost: 12000, shipIn: 3000, shipCost: 3000, pack: 500, etc: 0, ad: 0,
@@ -271,8 +272,8 @@
     });
     function str(key) {
       if (Object.prototype.hasOwnProperty.call(map, key)) { return map[key]; }
-      var prefixed = SHARE_PREFIX + key;
-      if (Object.prototype.hasOwnProperty.call(map, prefixed)) { return map[prefixed]; }
+      var legacy = SHARE_LEGACY_PREFIX + key;
+      if (Object.prototype.hasOwnProperty.call(map, legacy)) { return map[legacy]; }
       return undefined;
     }
     function ranged(key, lo, hi) {
@@ -327,6 +328,7 @@
     round1: round1,
     round2: round2,
     SHARE_PREFIX: SHARE_PREFIX,
+    SHARE_LEGACY_PREFIX: SHARE_LEGACY_PREFIX,
     SHARE_DEFAULTS: SHARE_DEFAULTS,
     buildShareQuery: buildShareQuery,
     parseShare: parseShare
