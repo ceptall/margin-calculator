@@ -55,6 +55,32 @@
     return round2(findRate(COUPANG_CATS, catKey) * (1 + VAT_RATE));
   }
 
+  /* ---- 위탁 상품군 원클릭 예시 3종 (18회차 소싱 리서치 시나리오) ----
+     모두 스마트스토어 일반 등급(3.63%) · 셀러링크 유입(0.91%) = 4.63%, 일반과세, 무료배송·택배비 0 기준. */
+  var CONSIGNMENT_PRESETS = [
+    {
+      key: "fruit", emoji: "🍎", name: "제철 과일",
+      market: "smartstore", ssGrade: "general", ssInflow: "link", tax: "general",
+      price: 29900, cost: 19000, shipIn: 0, shipCost: 0, pack: 0, etc: 0, ad: 0
+    },
+    {
+      key: "cosmetics", emoji: "🧴", name: "화장품",
+      market: "smartstore", ssGrade: "general", ssInflow: "link", tax: "general",
+      price: 32900, cost: 19000, shipIn: 0, shipCost: 0, pack: 0, etc: 0, ad: 0
+    },
+    {
+      key: "supplement", emoji: "💊", name: "건기식",
+      market: "smartstore", ssGrade: "general", ssInflow: "link", tax: "general",
+      price: 49900, cost: 29000, shipIn: 0, shipCost: 0, pack: 0, etc: 0, ad: 0
+    }
+  ];
+  function findConsignmentPreset(key) {
+    for (var i = 0; i < CONSIGNMENT_PRESETS.length; i++) {
+      if (CONSIGNMENT_PRESETS[i].key === key) { return CONSIGNMENT_PRESETS[i]; }
+    }
+    return null;
+  }
+
   function round1(v) { return Math.round(v * 10) / 10; }
   function round2(v) { return Math.round(v * 100) / 100; }
 
@@ -327,6 +353,8 @@
     roundPrice: roundPrice,
     round1: round1,
     round2: round2,
+    CONSIGNMENT_PRESETS: CONSIGNMENT_PRESETS,
+    findConsignmentPreset: findConsignmentPreset,
     SHARE_PREFIX: SHARE_PREFIX,
     SHARE_LEGACY_PREFIX: SHARE_LEGACY_PREFIX,
     SHARE_DEFAULTS: SHARE_DEFAULTS,

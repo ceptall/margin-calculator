@@ -13,8 +13,11 @@
     tax: "general",
     target: 30,
     feeManual: false,
-    touched: false
+    touched: false,
+    activePreset: null
   };
+  // 공유 링크(?pr=… / ?utm_pr=… 등 유효한 공유 파라미터)로 복원된 진입인지
+  var sharedEntry = false;
 
   /* ---------------- 분석 이벤트 (부모 ceptall 트래커) ---------------- */
   function caTrack(kind, label) {
@@ -36,7 +39,7 @@
       if (sessionStorage.getItem("ceptall_tc_margin")) { return; }
       sessionStorage.setItem("ceptall_tc_margin", "1");
     } catch (e) {}
-    caTrack("app_complete", state.market + "/" + state.tax);
+    caTrack("app_complete", (sharedEntry ? "shared/" : "") + state.market + "/" + state.tax);
   }
 
   /* ---------------- 숫자 도우미 ---------------- */
@@ -312,6 +315,37 @@
     toastTimer = setTimeout(function () { t.className = "toast"; }, 1800);
   }
 
+  /* ---------------- 위탁 예시 칩 ---------------- */
+  function setActivePreset(key) {
+    state.activePreset = key || null;
+    document.querySelectorAll("[data-consign]").forEach(function (btn) {
+      var on = btn.getAttribute("data-consign") === state.activePreset;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function clearActivePreset() {
+    if (state.activePreset) { setActivePreset(null); }
+  }
+  function applyConsignPreset(key) {
+    var p = C.findConsignmentPreset(key);
+    if (!p) { return false; }
+    state.activePreset = null;
+    state.ssGrade = p.ssGrade; $("ss-grade").value = p.ssGrade;
+    state.ssInflow = p.ssInflow; $("ss-inflow").value = p.ssInflow;
+    var fields = { price: p.price, cost: p.cost, "ship-in": p.shipIn, "ship-cost": p.shipCost, pack: p.pack, etc: p.etc, ad: p.ad };
+    Object.keys(fields).forEach(function (k) { $(k).value = fields[k]; });
+    $("vat-deduct").checked = true;
+    setMarket(p.market);   // 수수료율을 등급·유입 기준으로 다시 채움
+    setTax(p.tax);
+    render();
+    setActivePreset(p.key);
+    toast(p.name + " 예시를 넣었어요");
+    trackComplete();
+    if (window.ceptallSyncHeight) { setTimeout(window.ceptallSyncHeight, 40); }
+    return true;
+  }
+
   /* ---------------- 이벤트 ---------------- */
   function setMarket(m) {
     state.market = m;
@@ -340,28 +374,31 @@
     render();
   }
   function bind() {
+    document.querySelectorAll("[data-consign]").forEach(function (btn) {
+      btn.addEventListener("click", function () { applyConsignPreset(btn.getAttribute("data-consign")); });
+    });
     document.querySelectorAll("[data-market]").forEach(function (btn) {
-      btn.addEventListener("click", function () { setMarket(btn.getAttribute("data-market")); trackComplete(); });
+      btn.addEventListener("click", function () { clearActivePreset(); setMarket(btn.getAttribute("data-market")); trackComplete(); });
     });
     document.querySelectorAll("[data-tax]").forEach(function (btn) {
-      btn.addEventListener("click", function () { setTax(btn.getAttribute("data-tax")); trackComplete(); });
+      btn.addEventListener("click", function () { clearActivePreset(); setTax(btn.getAttribute("data-tax")); trackComplete(); });
     });
     $("ss-grade").addEventListener("change", function () {
-      state.ssGrade = this.value; state.feeManual = false; applyPreset(); render();
+      clearActivePreset(); state.ssGrade = this.value; state.feeManual = false; applyPreset(); render();
     });
     $("ss-inflow").addEventListener("change", function () {
-      state.ssInflow = this.value; state.feeManual = false; applyPreset(); render();
+      clearActivePreset(); state.ssInflow = this.value; state.feeManual = false; applyPreset(); render();
     });
     $("cp-cat").addEventListener("change", function () {
-      state.cpCat = this.value; state.feeManual = false; applyPreset(); render();
+      clearActivePreset(); state.cpCat = this.value; state.feeManual = false; applyPreset(); render();
     });
     $("fee-rate").addEventListener("input", function () {
-      state.feeManual = true; applyPreset(); render();
+      clearActivePreset(); state.feeManual = true; applyPreset(); render();
     });
     ["price", "cost", "ship-in", "ship-cost", "pack", "etc", "ad", "simple-rate"].forEach(function (id) {
-      $(id).addEventListener("input", function () { render(); trackComplete(); });
+      $(id).addEventListener("input", function () { clearActivePreset(); render(); trackComplete(); });
     });
-    $("vat-deduct").addEventListener("change", function () { render(); });
+    $("vat-deduct").addEventListener("change", function () { clearActivePreset(); render(); });
     $("target-margin").addEventListener("input", function () {
       state.target = Math.max(0, Math.min(90, parseFloat(this.value) || 0));
       $("target-range").value = Math.max(5, Math.min(60, state.target));
@@ -376,12 +413,14 @@
     $("copy-btn").addEventListener("click", copyResult);
     $("share-btn").addEventListener("click", shareLink);
     $("sample-btn").addEventListener("click", function () {
+      clearActivePreset();
       var v = { price: 29900, cost: 12000, "ship-in": 3000, "ship-cost": 3000, pack: 500, etc: 0, ad: 0 };
       Object.keys(v).forEach(function (k) { $(k).value = v[k]; });
       render();
       toast("예시 값을 넣었어요");
     });
     $("reset-btn").addEventListener("click", function () {
+      clearActivePreset();
       var v = { price: 0, cost: 0, "ship-in": 0, "ship-cost": 0, pack: 0, etc: 0, ad: 0 };
       Object.keys(v).forEach(function (k) { $(k).value = v[k]; });
       render();
@@ -425,6 +464,7 @@
     bind();
     var shared = false;
     try { shared = applyShare(); } catch (e) { shared = false; }
+    sharedEntry = !!shared;
     if (!shared) {
       applyPreset();
       render();

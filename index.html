@@ -21,7 +21,7 @@
 
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 
   <!-- ceptall embed: report content height to the parent page so the iframe fits (no inner scroll) -->
   <script>
@@ -81,6 +81,20 @@
     <div class="wrap">
       <!-- ================= 입력 ================= -->
       <div class="col col-form">
+
+        <!-- 위탁 예시 -->
+        <section class="card card-consign" aria-label="위탁 상품 예시">
+          <div class="card-head">
+            <h2>위탁 상품 예시로 바로 채우기</h2>
+            <p class="hint">제철 과일·화장품·건강기능식품 위탁 시나리오예요. 누르면 판매가·매입가·수수료·과세가 한 번에 채워져요.</p>
+          </div>
+          <div class="chip-row" role="group" aria-label="위탁 예시 선택">
+            <button type="button" class="chip" data-consign="fruit" aria-pressed="false">🍎 제철 과일</button>
+            <button type="button" class="chip" data-consign="cosmetics" aria-pressed="false">🧴 화장품</button>
+            <button type="button" class="chip" data-consign="supplement" aria-pressed="false">💊 건기식</button>
+          </div>
+          <p class="hint-sm">스마트스토어 일반 등급(3.63%) · 셀러링크 유입(0.91%) · 일반과세 · 무료배송 기준이에요. 누른 뒤 숫자를 직접 고치면 내 조건으로 바뀌어요.</p>
+        </section>
 
         <!-- 마켓 -->
         <section class="card">
@@ -324,7 +338,7 @@
     </section>
   </main>
 
-  <script src="assets/calc.js?v=3"></script>
-  <script src="assets/app.js?v=3"></script>
+  <script src="assets/calc.js?v=4"></script>
+  <script src="assets/app.js?v=4"></script>
 </body>
 </html>
